@@ -33,7 +33,23 @@ Use $show-me to show how requests move through this service.
 Use $writing-for-agents to review this spec for ambiguous completion criteria.
 ```
 
-The interview workflow and Writing for Agents adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
+### Specs and issue triage
+
+Invoke these skills explicitly.
+
+- [Setup Matt Pocock Skills](skills/setup-matt-pocock-skills/SKILL.md) configures the project's tracker and domain documentation. It also configures label mappings when Triage is installed.
+- [To Spec](skills/to-spec/SKILL.md) records settled decisions after confirming where to test the feature. With explicit authorization it publishes one issue using the project's `ready-for-agent` label. If automated workers watch that label, exclude parent specs from their queue to avoid starting the whole build.
+- [Triage](skills/triage/SKILL.md) assesses issues and optionally external pull requests. During an interview it records agreed glossary terms inline and asks before writing each ADR.
+
+```text
+Use $setup-matt-pocock-skills to configure this project.
+Use $to-spec to publish our agreed export design as one tracker issue.
+Use $triage to investigate issue #42.
+```
+
+### Sources
+
+The interview, writing, setup, spec and triage skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 
