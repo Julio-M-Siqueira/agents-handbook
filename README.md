@@ -12,12 +12,22 @@ Reusable instructions, skills and software architecture principles for coding ag
 
 ## Skills
 
-[Visual Explanation](skills/visual-explanation/SKILL.md) explains software behavior, architecture and proposed changes using code sketches, tables, Mermaid diagrams or self-contained HTML. The [structural view guide](skills/visual-explanation/references/structural-views.md) covers calls, data flow, contracts, file responsibilities and UI state.
+[Grilling](skills/grilling/SKILL.md) stress-tests a plan in read-only rounds. [Show Me](skills/show-me/SKILL.md) shows the complete decision tree before each round. The frontier includes every unanswered question whose prerequisites are settled.
+
+Explicitly invoke [Grill with Docs](skills/grill-with-docs/SKILL.md) to combine that interview with [Domain Modeling](skills/domain-modeling/SKILL.md). It records agreed terms as you go and asks before writing each architecture decision record.
 
 ```text
-Use $visual-explanation to show how requests move through this service.
-Use $visual-explanation to compare these two proposed component structures.
+Use $grilling to challenge my export design.
+Use $grill-with-docs to clarify when an order counts as cancelled.
 ```
+
+[Show Me](skills/show-me/SKILL.md) explains a topic with code sketches, diagrams or focused HTML. It can be selected automatically or invoked directly.
+
+```text
+Use $show-me to show how requests move through this service.
+```
+
+The interview workflow adapts [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All four skills run from local instructions.
 
 ## Knowledge library
 
