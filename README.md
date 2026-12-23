@@ -33,6 +33,17 @@ Use $show-me to show how requests move through this service.
 Use $writing-for-agents to review this spec for ambiguous completion criteria.
 ```
 
+### Multi-session planning
+
+Explicitly invoke [Wayfinder](skills/wayfinder/SKILL.md) to map decisions across sessions. Configure the issue tracker with [Setup Matt Pocock Skills](skills/setup-matt-pocock-skills/SKILL.md) first. Chart the map in one session, then resolve one decision ticket per session. Research tickets can run in parallel.
+
+[Research](skills/research/SKILL.md) records findings from primary sources. [Prototype](skills/prototype/SKILL.md) helps you choose how a design should look or behave. Implementing the chosen design requires explicit authorization.
+
+```text
+Use $wayfinder to map the decisions needed to migrate our billing system.
+Use $wayfinder to continue the billing migration map in issue #42.
+```
+
 ### Specs, tickets and issue triage
 
 Invoke these skills explicitly.
@@ -81,7 +92,7 @@ Use $retro to investigate why we kept missing the same failing check.
 
 ### Sources
 
-The interview, writing, issue tracking, implementation, design, review, handoff and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
+The interview, writing, planning, research, prototyping, issue tracking, implementation, design, review, handoff and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 
