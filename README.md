@@ -63,6 +63,14 @@ Use $implement-spec to build spec #57 from its linked tickets.
 Use $code-review to review changes since main.
 ```
 
+### Handoffs
+
+Explicitly invoke [Handoff](skills/handoff/SKILL.md) to carry the current conversation into another session. It returns a link to a redacted Markdown file in the operating system’s temporary directory. Open or copy it before temporary files are cleared.
+
+```text
+Use $handoff to prepare the next session for debugging the export timeout.
+```
+
 ### Retrospectives
 
 Explicitly invoke [Retro](skills/retro/SKILL.md) to review the current coding session or a named earlier session. It ranks improvements to the agent's environment by severity and gives evidence, impact and a proposed change for each. Applying a proposal requires an explicit request.
@@ -73,7 +81,7 @@ Use $retro to investigate why we kept missing the same failing check.
 
 ### Sources
 
-The interview, writing, issue tracking, implementation, design, review and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
+The interview, writing, issue tracking, implementation, design, review, handoff and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 
