@@ -27,7 +27,13 @@ Use $grill-with-docs to clarify when an order counts as cancelled.
 Use $show-me to show how requests move through this service.
 ```
 
-The interview workflow adapts [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All four skills run from local instructions.
+[Writing for Agents](skills/writing-for-agents/SKILL.md) helps write and review instructions that agents read. Codex can select it automatically for skills, `AGENTS.md` and `CLAUDE.md`. Invoke it explicitly for other documents.
+
+```text
+Use $writing-for-agents to review this spec for ambiguous completion criteria.
+```
+
+The interview workflow and Writing for Agents adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 
