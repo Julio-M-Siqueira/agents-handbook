@@ -63,9 +63,17 @@ Use $implement-spec to build spec #57 from its linked tickets.
 Use $code-review to review changes since main.
 ```
 
+### Retrospectives
+
+Explicitly invoke [Retro](skills/retro/SKILL.md) to review the current coding session or a named earlier session. It ranks improvements to the agent's environment by severity and gives evidence, impact and a proposed change for each. Applying a proposal requires an explicit request.
+
+```text
+Use $retro to investigate why we kept missing the same failing check.
+```
+
 ### Sources
 
-The interview, writing, issue tracking, implementation, design and review skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
+The interview, writing, issue tracking, implementation, design, review and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 
