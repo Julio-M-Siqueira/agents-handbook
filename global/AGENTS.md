@@ -1,13 +1,15 @@
 # Global Agent Instructions
 
-## Task Workflows
+## Agent Configuration Ownership
 
-For substantial changes or refactors, explicit requirements or design discussions, or materially open requirements, follow [Define an Implementation Spec](../knowledge/playbooks/Define%20an%20Implementation%20Spec.md). Scale the process to the task.
+`agents-handbook` is authoritative for agent instructions, skills, rules, and agent definitions. The handbook source for these instructions is `global/AGENTS.md`. Make persistent changes there. Incorporate any intended local edits into the handbook before synchronization, which can overwrite or remove local changes.
 
-When tasked with preparing or opening pull requests, follow [Prepare and Create Pull Requests](../knowledge/playbooks/Prepare%20and%20Create%20Pull%20Requests.md).
+Ask for explicit user permission before running `scripts/sync-codex.ps1` in `agents-handbook`, including a dry run.
 
-For requested refactors, code-quality reviews, refactor discovery, maintainability assessments, or substantive implementation verification, follow [Review Code Quality](../knowledge/playbooks/Review%20Code%20Quality.md).
+- If approved, stage only the handbook changes covered by that approval in `agents-handbook`. Run the script without `-Apply` first and review the preview before applying the approved changes.
+- If permission is denied or pending, leave those changes unstaged and skip synchronization.
+- Preserve existing staged changes and leave unrelated edits untouched.
 
-When introducing or assessing safeguards, retries, fallbacks, status layers, recovery paths, or boundary validation, apply [Failures Are Observable and Actionable](../knowledge/principles/Failures%20Are%20Observable%20and%20Actionable.md) through [Find Failure Observability Gaps](../knowledge/playbooks/Find%20Failure%20Observability%20Gaps.md). Its result and execution-context contracts apply to implementation as well as reviews.
+## Failure handling
 
-State verified evidence, unrun checks, project-specific standards, and remaining uncertainty explicitly.
+When introducing or assessing safeguards, retries, fallbacks, status layers, recovery paths or boundary validation, apply [Failures Are Observable and Actionable](../knowledge/principles/failures-are-observable-and-actionable/PRINCIPLE.md). Consider the execution context and the result the caller expects.

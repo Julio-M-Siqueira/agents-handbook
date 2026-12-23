@@ -1,10 +1,5 @@
 {
   "id": "algotrading-backend",
   "repositoryPath": "D:/Codigos/algotrading-backend",
-  "description": "Project contracts and adapters for the shared knowledge-driven review workflow.",
-  "retiredSkills": [
-    "algotrading-code-quality",
-    "algotrading-mlops-execution",
-    "algotrading-quant-research-audit"
-  ]
+  "description": "Project contracts and adapters for the shared knowledge-driven review workflow."
 }

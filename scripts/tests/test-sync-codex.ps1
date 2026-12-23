@@ -18,7 +18,7 @@ function New-SyncFixture([string]$Name) {
     $codex = Join-Path $caseRoot 'codex'
     $repository = Join-Path $caseRoot 'repository'
     $manifestPath = Join-Path $handbook 'projects/demo/project.json'
-    $manifest = @{ id = 'demo'; repositoryPath = $repository; retiredSkills = @('legacy-review') }
+    $manifest = @{ id = 'demo'; repositoryPath = $repository }
     Write-FixtureFile $manifestPath ($manifest | ConvertTo-Json)
     Write-FixtureFile (Join-Path $handbook 'projects/demo/AGENTS.md') 'project guidance'
     Write-FixtureFile (Join-Path $handbook 'projects/demo/rules/demo.mdc') 'project rule'
@@ -29,6 +29,7 @@ function New-SyncFixture([string]$Name) {
     Write-FixtureFile (Join-Path $codex 'AGENTS.md') 'original global'
     Write-FixtureFile (Join-Path $codex 'knowledge/note.md') 'original knowledge'
     Write-FixtureFile (Join-Path $codex 'skills/shared/SKILL.md') 'original shared'
+    Write-FixtureFile (Join-Path $codex 'projects/demo/skills/legacy-review/SKILL.md') 'previous export'
     Write-FixtureFile (Join-Path $codex 'skills/legacy-review/SKILL.md') 'old skill to preserve in backup'
     Write-FixtureFile (Join-Path $codex 'skills/personal/SKILL.md') 'personal skill'
     Write-FixtureFile (Join-Path $codex 'projects/demo/AGENTS.md') 'original bundle'
@@ -82,31 +83,67 @@ try {
     & $syncScript @syncArgs
     Assert-True ((Get-FixtureSnapshot $fixture.Root) -eq $before) 'Dry run changed the fixture'
 
-    # Unselected malformed manifests and project retirements remain isolated.
+    # Unselected malformed manifests and project deletions remain isolated.
     Write-FixtureFile (Join-Path $fixture.Handbook 'projects/unselected/project.json') '{ invalid'
     & $syncScript -HandbookRoot $fixture.Handbook -CodexHome $fixture.Codex -Skill shared -Apply
-    Assert-True (Test-Path -LiteralPath $legacyFile) 'Skill filter retired another project skill'
+    Assert-True (Test-Path -LiteralPath $legacyFile) 'Skill filter removed another project skill'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixture.Codex 'AGENTS.md') -Raw) -eq 'original global') 'Skill filter published global guidance'
     & $syncScript -HandbookRoot $fixture.Handbook -CodexHome $fixture.Codex -Global -Apply
-    Assert-True (Test-Path -LiteralPath $legacyFile) 'Global filter retired another project skill'
+    Assert-True (Test-Path -LiteralPath $legacyFile) 'Global filter removed another project skill'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixture.Repository 'AGENTS.md') -Raw) -eq 'original project') 'Global filter published project guidance'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixture.Codex 'AGENTS.md') -Raw) -eq 'global skills/shared/SKILL.md knowledge/note.md') 'Global links were not normalized'
 
     & $syncScript @syncArgs -Apply
-    Assert-True (-not (Test-Path -LiteralPath $legacyFile)) 'Apply left the retired skill active'
+    Assert-True (-not (Test-Path -LiteralPath $legacyFile)) 'Apply left the obsolete skill active'
     Assert-True ((Get-Content -LiteralPath $unmanagedFile -Raw) -eq 'personal skill') 'Apply changed an unmanaged skill'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixture.Repository 'AGENTS.md') -Raw) -eq 'project guidance') 'Project guidance was not published'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixture.Codex 'rules/demo.mdc') -Raw) -eq 'project rule') 'Project rule was not published'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixture.Codex 'agents/demo.md') -Raw) -eq 'project agent') 'Project agent was not published'
     $backups = @(Get-ChildItem -LiteralPath (Join-Path $fixture.Codex 'backups') -Recurse -File |
         Where-Object { $_.Name -eq 'SKILL.md' -and (Get-Content -LiteralPath $_.FullName -Raw) -eq 'old skill to preserve in backup' })
-    Assert-True ($backups.Count -eq 1) 'Retirement did not preserve the original skill'
+    Assert-True ($backups.Count -eq 1) 'Cleanup did not preserve the original skill'
     & $syncScript @syncArgs -Apply
-    Assert-True (-not (Test-Path -LiteralPath $legacyFile)) 'Repeated sync recreated a retired skill'
-    $fixture.Manifest.Remove('retiredSkills')
-    Write-FixtureFile $fixture.ManifestPath ($fixture.Manifest | ConvertTo-Json)
-    & $syncScript @syncArgs -Apply
-    Assert-True (Test-Path -LiteralPath $unmanagedFile) 'Legacy manifest changed unmanaged skills'
+    Assert-True (-not (Test-Path -LiteralPath $legacyFile)) 'Repeated sync recreated a obsolete skill'
+
+    $full = New-SyncFixture 'mirror'
+    $options = @{ HandbookRoot = $full.Handbook; CodexHome = $full.Codex }
+    $extras = @('skills/personal/SKILL.md','rules/local.mdc','agents/local.md',
+        'projects/old/project.json','AGENTS.override.md','knowledge/extra.md')
+    $protected = @('skills/.system/core/SKILL.md','plugins/cache/file','config.toml','sessions/log')
+    foreach ($name in ($extras + $protected)) {
+        Write-FixtureFile (Join-Path $full.Codex $name) 'local'
+    }
+    Write-FixtureFile (Join-Path $full.Repository 'app.py') 'preserve'
+    Write-FixtureFile (Join-Path $full.Handbook 'projects/demo/AGENTS.override.md') 'override'
+    $before = Get-FixtureSnapshot $full.Root
+    $preview = (& $syncScript @options 6>&1) -join [Environment]::NewLine
+    Assert-True ($preview -match 'DELETE .*personal') 'Preview omitted local skills'
+    Assert-True ($preview -match 'DELETE .*extra.md') 'Preview omitted nested deletion'
+    Assert-True ((Get-FixtureSnapshot $full.Root) -eq $before) 'Full preview wrote files'
+    & $syncScript @options -Apply
+    $override = Join-Path $full.Repository 'AGENTS.override.md'
+    Assert-True ((Get-Content -LiteralPath $override -Raw) -eq 'override') 'Missing override'
+    Remove-Item -LiteralPath (Join-Path $full.Handbook 'projects/demo/AGENTS.override.md')
+    foreach ($name in $extras) {
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $full.Codex $name))) "Left $name"
+    }
+    foreach ($name in $protected) {
+        Assert-True (Test-Path -LiteralPath (Join-Path $full.Codex $name)) "Removed $name"
+    }
+    foreach ($name in @('projects/demo/AGENTS.md','projects/demo/agents/demo.md',
+        'projects/demo/rules/demo.mdc','global/AGENTS.md')) {
+        Remove-Item -LiteralPath (Join-Path $full.Handbook $name)
+    }
+    & $syncScript @options -Project demo -Apply
+    Assert-True (-not (Test-Path -LiteralPath $override)) 'Left project override'
+    Assert-True (Test-Path -LiteralPath (Join-Path $full.Codex 'AGENTS.md')) 'Project removed global guidance'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $full.Repository 'AGENTS.md'))) 'Left project guidance'
+    Assert-True (Test-Path -LiteralPath (Join-Path $full.Repository 'app.py')) 'Removed project code'
+    foreach ($name in @('agents/demo.md','rules/demo.mdc')) {
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $full.Codex $name))) "Left export $name"
+    }
+    & $syncScript @options -Apply
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $full.Codex 'AGENTS.md'))) 'Left global guidance'
 
     Assert-PreflightReject 'malformed-json' { param($f)
         Write-FixtureFile $f.ManifestPath '{ invalid'
@@ -146,16 +183,10 @@ try {
         Write-FixtureFile $f.Manifest.repositoryPath 'not a directory'
         Write-FixtureFile $f.ManifestPath ($f.Manifest | ConvertTo-Json)
     } 'repositoryPath must identify an existing repository directory*'
-    Assert-PreflightReject 'missing-project-guidance' { param($f)
-        Remove-Item -LiteralPath (Join-Path $f.Handbook 'projects/demo/AGENTS.md')
-    } 'Required Leaf source*'
     Assert-PreflightReject 'directory-project-guidance' { param($f)
         $path = Join-Path $f.Handbook 'projects/demo/AGENTS.md'
         Remove-Item -LiteralPath $path
         New-Item -ItemType Directory -Path $path | Out-Null
-    } 'Required Leaf source*'
-    Assert-PreflightReject 'missing-global-guidance' { param($f)
-        Remove-Item -LiteralPath (Join-Path $f.Handbook 'global/AGENTS.md')
     } 'Required Leaf source*'
     Assert-PreflightReject 'missing-knowledge' { param($f)
         Remove-Item -LiteralPath (Join-Path $f.Handbook 'knowledge/note.md')
@@ -172,17 +203,16 @@ try {
     Assert-PreflightReject 'missing-project-skill' { param($f)
         New-Item -ItemType Directory -Force -Path (Join-Path $f.Handbook 'projects/demo/skills/project-skill') | Out-Null
     } 'Required Leaf source*'
-    Assert-PreflightReject 'retirement-path-traversal' { param($f)
-        $f.Manifest.retiredSkills = @('../personal')
+    Assert-PreflightReject 'self-target' { param($f)
+        $f.Manifest.repositoryPath = $f.Handbook
         Write-FixtureFile $f.ManifestPath ($f.Manifest | ConvertTo-Json)
-    } 'Invalid retired skill name*'
-    Assert-PreflightReject 'active-retirement-source' { param($f)
-        $f.Manifest.retiredSkills = @('shared')
-        Write-FixtureFile $f.ManifestPath ($f.Manifest | ConvertTo-Json)
-    } 'Cannot retire a skill that still has a source*'
-    Assert-PreflightReject 'active-project-retirement-source' { param($f)
-        Write-FixtureFile (Join-Path $f.Handbook 'projects/other/skills/legacy-review/SKILL.md') 'still active'
-    } 'Cannot retire a skill that still has a source*'
+    } 'Unsafe repositoryPath*'
+    Assert-PreflightReject 'duplicate-owner' { param($f)
+        Write-FixtureFile (Join-Path $f.Handbook 'projects/demo/skills/shared/SKILL.md') 'conflict'
+    } 'Multiple sources*'
+    Assert-PreflightReject 'system-source' { param($f)
+        Write-FixtureFile (Join-Path $f.Handbook 'projects/demo/skills/.system/SKILL.md') 'reserved'
+    } 'Reserved*'
 
     $fixedFixture = New-SyncFixture 'fixed-time-backups'
     Write-FixtureFile (Join-Path $fixedFixture.Handbook 'projects/demo/AGENTS.md') 'first replacement'
@@ -199,7 +229,7 @@ try {
     Assert-True (@($savedGuidance | Where-Object { $_ -eq 'original project' }).Count -eq 1) 'Repeated apply lost the original repository guidance'
     Assert-True (@($savedGuidance | Where-Object { $_ -eq 'first replacement' }).Count -eq 1) 'Repeated apply lost the intermediate repository guidance'
     Assert-True ((Get-Content -LiteralPath (Join-Path $fixedFixture.Repository 'AGENTS.md') -Raw) -eq 'second replacement') 'Repeated apply did not publish the final guidance'
-    Write-Host 'PASS: dry run, filter isolation, normalization, source/destination/manifest preflight, no writes on rejection, retirement, legacy manifests, and fixed-time backup uniqueness'
+    Write-Host 'PASS: dry run, filter isolation, normalization, source/destination/manifest preflight, no writes on rejection, automatic cleanup, protected paths, and fixed-time backup uniqueness'
 } finally {
     $resolvedFixture = [IO.Path]::GetFullPath($fixtureRoot)
     $resolvedTemp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\', '/')

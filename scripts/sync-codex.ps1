@@ -14,56 +14,72 @@ if (-not $HandbookRoot) {
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
-$script:ApplySync = $Apply.IsPresent
 
-function Copy-ManagedFile {
-    param([string]$Source, [string]$Target, [string]$BackupRoot, [string]$Content)
-
-    Write-Host "FILE  $Source -> $Target"
-    if (-not $script:ApplySync) { return }
-
-    $targetDirectory = Split-Path -Parent $Target
-    New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
-    if (Test-Path -LiteralPath $Target) {
-        $backup = Join-Path $BackupRoot ($Target.TrimStart('\').Replace(':', ''))
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backup) | Out-Null
-        Copy-Item -LiteralPath $Target -Destination $backup -Force
-    }
-    if ($PSBoundParameters.ContainsKey('Content')) {
-        [System.IO.File]::WriteAllText($Target, $Content, [System.Text.UTF8Encoding]::new($false))
-    } else {
-        Copy-Item -LiteralPath $Source -Destination $Target -Force
+# Build and validate the whole plan before the first backup or write.
+$plan = [ordered]@{}
+function Assert-NoLink([string]$Path) {
+    if ((Get-Item -Force -LiteralPath $Path).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing to synchronize through a link: $Path"
     }
 }
 
-function Copy-ManagedDirectory {
-    param([string]$Source, [string]$Target, [string]$BackupRoot)
-
-    Write-Host "DIR   $Source -> $Target"
-    if (-not $script:ApplySync) { return }
-
-    if (Test-Path -LiteralPath $Target) {
-        $backup = Join-Path $BackupRoot ($Target.TrimStart('\').Replace(':', ''))
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backup) | Out-Null
-        Copy-Item -LiteralPath $Target -Destination $backup -Recurse -Force
-        Remove-Item -LiteralPath $Target -Recurse -Force
+function Get-Children([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
+        Assert-NoLink $Path
+        Get-ChildItem -LiteralPath $Path -Force
     }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Target) | Out-Null
-    Copy-Item -LiteralPath $Source -Destination $Target -Recurse -Force
 }
 
-function Remove-RetiredSkill {
-    param([string]$Target, [string]$BackupRoot)
+function Test-Tree([string]$Path, [string]$MirrorSource) {
+    foreach ($child in (Get-Children $Path)) {
+        Assert-NoLink $child.FullName
+        $match = ''
+        if ($MirrorSource) {
+            $match = Join-Path $MirrorSource $child.Name
+            if (-not (Test-Path -LiteralPath $match)) {
+                Write-Host "DELETE $($child.FullName)"
+                $match = ''
+            }
+        }
+        if ($child.PSIsContainer) { Test-Tree $child.FullName $match }
+    }
+}
 
-    # The selected manifest's name and target were validated before publishing.
-    if (-not (Test-Path -LiteralPath $Target)) { return }
-    Write-Host "RETIRE $Target"
-    if (-not $script:ApplySync) { return }
+function Add-Change([string]$Target, [string]$Source, [switch]$Directory) {
+    if ((Split-Path -Leaf $Target).StartsWith('.')) { throw "Reserved destination: $Target" }
+    if ($plan.Contains($Target)) {
+        throw "Multiple sources for managed destination: $Target"
+    }
+    $parent = Split-Path -Parent $Target
+    if (Test-Path -LiteralPath $parent) { Assert-NoLink $parent }
+    if ($Source) {
+        Assert-NoLink $Source
+        if ($Directory) { Test-Tree $Source }
+    }
+    if (Test-Path -LiteralPath $Target) {
+        Assert-NoLink $Target
+        if (Test-Path -LiteralPath $Target -PathType Container) {
+            if (-not $Directory) { throw "Expected a file at $Target" }
+            Test-Tree $Target $Source
+        }
+    } elseif (-not $Source) { return }
 
-    $backup = Join-Path $BackupRoot ($Target.TrimStart('\').Replace(':', ''))
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backup) | Out-Null
-    Copy-Item -LiteralPath $Target -Destination $backup -Recurse -Force
-    Remove-Item -LiteralPath $Target -Recurse -Force
+    $action = if (-not $Source) { 'DELETE' } elseif ($Directory) { 'DIR' } else { 'FILE' }
+    Write-Host "$action $Target"
+    $plan[$Target] = [pscustomobject]@{ Source = $Source; Directory = $Directory.IsPresent }
+}
+
+function Add-Instructions([string]$Source, [string]$Destination) {
+    foreach ($name in @('AGENTS.md', 'AGENTS.override.md')) {
+        $target = Join-Path $Destination $name
+        $file = Join-Path (Split-Path -Parent $Source) $name
+        if (Test-Path -LiteralPath $file) {
+            Assert-RequiredSource $file Leaf
+            Add-Change $target $file
+        } else {
+            Add-Change $target
+        }
+    }
 }
 
 function Assert-RequiredSource {
@@ -76,6 +92,14 @@ function Assert-RequiredSource {
 
 $HandbookRoot = [System.IO.Path]::GetFullPath($HandbookRoot)
 $CodexHome = [System.IO.Path]::GetFullPath($CodexHome)
+function Test-Within([string]$Path, [string]$Root) {
+    return ($Path.TrimEnd('\') + '\').StartsWith(
+        $Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
+}
+if ((Test-Within $CodexHome $HandbookRoot) -or (Test-Within $HandbookRoot $CodexHome) -or
+    $CodexHome -eq [IO.Path]::GetPathRoot($CodexHome)) {
+    throw "Unsafe Codex home: $CodexHome"
+}
 $skillRoot = Join-Path $HandbookRoot "skills"
 $projectRoot = Join-Path $HandbookRoot "projects"
 Assert-RequiredSource -Path $skillRoot -PathType Container
@@ -86,6 +110,10 @@ $Skill = @($Skill | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim(
 $Project = @($Project | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $hasSkillFilter = $null -ne $Skill -and $Skill.Count -gt 0
 $hasProjectFilter = $null -ne $Project -and $Project.Count -gt 0
+if (($PSBoundParameters.ContainsKey('Skill') -and -not $hasSkillFilter) -or
+    ($PSBoundParameters.ContainsKey('Project') -and -not $hasProjectFilter)) {
+    throw "Empty filters cannot select a full sync."
+}
 
 if ($hasSkillFilter) {
     $missingSkills = @($Skill | Where-Object { $_ -notin $availableSkillDirectories.Name } | Sort-Object -Unique)
@@ -106,12 +134,14 @@ if ($hasProjectFilter) {
 $includeGlobal = $Global.IsPresent -or (-not $hasSkillFilter -and -not $hasProjectFilter)
 if ($includeGlobal) {
     $globalSource = Join-Path $HandbookRoot "global\AGENTS.md"
+    Assert-RequiredSource (Join-Path $HandbookRoot 'global') Container
     $knowledgeSource = Join-Path $HandbookRoot "knowledge"
-    Assert-RequiredSource -Path $globalSource -PathType Leaf
     Assert-RequiredSource -Path $knowledgeSource -PathType Container
-    $globalContent = (Get-Content -LiteralPath $globalSource -Raw).
-        Replace("../skills/", "skills/").
-        Replace("../knowledge/", "knowledge/")
+    if (Test-Path -LiteralPath $globalSource -PathType Leaf) {
+        $globalContent = [IO.File]::ReadAllText($globalSource).
+            Replace("../skills/", "skills/").
+            Replace("../knowledge/", "knowledge/")
+    }
 }
 
 $skillDirectories = if ($hasSkillFilter) {
@@ -134,14 +164,13 @@ $projectDirectories = if ($hasProjectFilter) {
     $availableProjectDirectories
 }
 
-$managedSkillRoot = [System.IO.Path]::GetFullPath((Join-Path $CodexHome 'skills'))
+$areas = @('skills', 'agents', 'rules')
 # Preflight the complete selected input set before copying or backing up any target.
 # The executor below consumes these parsed and normalized project records directly.
 $validatedProjects = @(foreach ($projectDirectory in $projectDirectories) {
     $manifestPath = Join-Path $projectDirectory.FullName "project.json"
     $projectInstructions = Join-Path $projectDirectory.FullName 'AGENTS.md'
     Assert-RequiredSource -Path $manifestPath -PathType Leaf
-    Assert-RequiredSource -Path $projectInstructions -PathType Leaf
     $manifestJson = [string](Get-Content -LiteralPath $manifestPath -Raw)
     try {
         $manifest = ConvertFrom-Json -InputObject $manifestJson
@@ -166,32 +195,14 @@ $validatedProjects = @(foreach ($projectDirectory in $projectDirectories) {
         throw "repositoryPath must be a fully qualified, configured path in ${manifestPath}: $repositoryPath"
     }
     $repositoryPath = [System.IO.Path]::GetFullPath($repositoryPath)
+    if ((Test-Within $repositoryPath $HandbookRoot) -or (Test-Within $repositoryPath $CodexHome) -or
+        $repositoryPath -eq [IO.Path]::GetPathRoot($repositoryPath)) {
+        throw "Unsafe repositoryPath: $repositoryPath"
+    }
     if (-not (Test-Path -LiteralPath $repositoryPath -PathType Container)) {
         throw "repositoryPath must identify an existing repository directory in ${manifestPath}: $repositoryPath"
     }
-    $retiredSkills = if ($manifest.PSObject.Properties.Name -contains 'retiredSkills') {
-        @($manifest.retiredSkills)
-    } else { @() }
-    $retiredTargets = @(foreach ($retiredSkill in $retiredSkills) {
-        if ($retiredSkill -isnot [string] -or $retiredSkill -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') {
-            throw "Invalid retired skill name in ${manifestPath}: $retiredSkill"
-        }
-        $activeSources = @((Join-Path $skillRoot $retiredSkill)) + @(
-            $availableProjectDirectories | ForEach-Object { Join-Path $_.FullName "skills\$retiredSkill" }
-        )
-        foreach ($activeSource in $activeSources) {
-            if (Test-Path -LiteralPath $activeSource) {
-                throw "Cannot retire a skill that still has a source: $activeSource"
-            }
-        }
-        $retiredTarget = [System.IO.Path]::GetFullPath((Join-Path $managedSkillRoot $retiredSkill))
-        if ((Split-Path -Parent $retiredTarget) -ne $managedSkillRoot) {
-            throw "Retired skill target is outside the managed skills directory: $retiredTarget"
-        }
-        $retiredTarget
-    })
-
-    $areaItems = @(foreach ($area in @('skills', 'agents', 'rules')) {
+    $areaItems = @(foreach ($area in $areas) {
         $sourceArea = Join-Path $projectDirectory.FullName $area
         if (-not (Test-Path -LiteralPath $sourceArea)) { continue }
         Assert-RequiredSource -Path $sourceArea -PathType Container
@@ -212,41 +223,92 @@ $validatedProjects = @(foreach ($projectDirectory in $projectDirectories) {
         InstructionsSource = $projectInstructions
         InstructionsTarget = Join-Path $repositoryPath 'AGENTS.md'
         AreaItems = $areaItems
-        RetiredTargets = $retiredTargets
     }
 })
 
-$backupName = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N')
-$backupRoot = Join-Path $CodexHome ("backups\agents-handbook\" + $backupName)
+
+if (Test-Path -LiteralPath $CodexHome) { Assert-NoLink $CodexHome }
 if ($includeGlobal) {
-    Copy-ManagedFile -Source $globalSource -Target (Join-Path $CodexHome 'AGENTS.md') -BackupRoot $backupRoot -Content $globalContent
-    Copy-ManagedDirectory -Source $knowledgeSource -Target (Join-Path $CodexHome 'knowledge') -BackupRoot $backupRoot
+    Add-Instructions $globalSource $CodexHome
+    Add-Change (Join-Path $CodexHome 'knowledge') $knowledgeSource -Directory
 }
 foreach ($skillDirectory in $skillDirectories) {
-    Copy-ManagedDirectory -Source $skillDirectory.FullName -Target (Join-Path $CodexHome ("skills\" + $skillDirectory.Name)) -BackupRoot $backupRoot
+    Add-Change (Join-Path $CodexHome "skills\$($skillDirectory.Name)") $skillDirectory.FullName -Directory
 }
-foreach ($validatedProject in $validatedProjects) {
-    Copy-ManagedDirectory -Source $validatedProject.Source -Target $validatedProject.Target -BackupRoot $backupRoot
-    Copy-ManagedFile -Source $validatedProject.InstructionsSource -Target $validatedProject.InstructionsTarget -BackupRoot $backupRoot
-    foreach ($item in $validatedProject.AreaItems) {
-        if ($item.IsDirectory) {
-            Copy-ManagedDirectory -Source $item.Source -Target $item.Target -BackupRoot $backupRoot
-        } else {
-            Copy-ManagedFile -Source $item.Source -Target $item.Target -BackupRoot $backupRoot
+foreach ($projectInfo in $validatedProjects) {
+    Add-Instructions $projectInfo.InstructionsSource (Split-Path -Parent $projectInfo.InstructionsTarget)
+    foreach ($item in $projectInfo.AreaItems) {
+        Add-Change $item.Target $item.Source -Directory:$item.IsDirectory
+    }
+}
+
+# Full runs own all user entries in these namespaces. In a filtered project run,
+# the previously installed bundle identifies its former exports in shared folders.
+$fullSync = -not ($hasSkillFilter -or $hasProjectFilter -or $Global.IsPresent)
+foreach ($area in $areas) {
+    $destination = Join-Path $CodexHome $area
+    if ($fullSync) {
+        $candidates = @(Get-Children $destination)
+    } elseif ($hasProjectFilter) {
+        $candidates = @(foreach ($projectInfo in $validatedProjects) {
+            Get-Children (Join-Path $projectInfo.Target $area)
+        })
+    } else { continue }
+    foreach ($entry in $candidates) {
+        if ($entry.Name.StartsWith('.')) { continue }
+        $target = Join-Path $destination $entry.Name
+        if ($plan.Contains($target)) { continue }
+        if (-not $fullSync) {
+            # A moved export can still belong to another project or shared skill.
+            if ($area -eq 'skills' -and (Test-Path -LiteralPath (Join-Path $skillRoot $entry.Name))) { continue }
+            $owners = @($availableProjectDirectories | Where-Object {
+                Test-Path -LiteralPath (Join-Path $_.FullName "$area\$($entry.Name)")
+            })
+            if ($owners.Count) { continue }
+        }
+        Add-Change $target -Directory:$entry.PSIsContainer
+    }
+}
+
+# Update the cached bundles last so an interrupted filtered run can retry cleanup.
+foreach ($projectInfo in $validatedProjects) {
+    Add-Change $projectInfo.Target $projectInfo.Source -Directory
+}
+if ($fullSync) {
+    foreach ($bundle in (Get-Children (Join-Path $CodexHome 'projects'))) {
+        if ($bundle.PSIsContainer -and -not $bundle.Name.StartsWith('.') -and
+            -not $plan.Contains($bundle.FullName) -and
+            (Test-Path -LiteralPath (Join-Path $bundle.FullName 'project.json') -PathType Leaf)) {
+            Add-Change $bundle.FullName -Directory
         }
     }
-    foreach ($retiredTarget in $validatedProject.RetiredTargets) {
-        Remove-RetiredSkill -Target $retiredTarget -BackupRoot $backupRoot
+}
+
+if (-not $Apply) {
+    Write-Host "DRY RUN ONLY: no files were changed."
+    return
+}
+
+$backupName = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N')
+$backupRoot = Join-Path $CodexHome ("backups\agents-handbook\" + $backupName)
+foreach ($target in $plan.Keys) {
+    if (Test-Path -LiteralPath $target) {
+        $backup = Join-Path $backupRoot ($target.TrimStart('\').Replace(':', ''))
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backup) | Out-Null
+        Copy-Item -LiteralPath $target -Destination $backup -Recurse -Force
     }
 }
-
-if ($script:ApplySync) {
-    Write-Host "Sync complete. Backups: $backupRoot"
-} else {
-    Write-Host "DRY RUN ONLY: no files were changed."
-    Write-Host "Re-run the same command with -Apply to synchronize the listed targets."
+foreach ($target in $plan.Keys) {
+    $change = $plan[$target]
+    if ((-not $change.Source -or $change.Directory) -and (Test-Path -LiteralPath $target)) {
+        Remove-Item -LiteralPath $target -Recurse -Force
+    }
+    if (-not $change.Source) { continue }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+    if ($includeGlobal -and $change.Source -eq $globalSource) {
+        [IO.File]::WriteAllText($target, $globalContent, [Text.UTF8Encoding]::new($false))
+    } else {
+        Copy-Item -LiteralPath $change.Source -Destination $target -Recurse -Force
+    }
 }
-
-
-
-
+Write-Host "Sync complete. Backups: $backupRoot"
