@@ -21,7 +21,7 @@ The adapter introduces an owned interface and translation code. It is valuable w
 
 Define the narrow capability the domain needs, then implement it in one owned adapter or facade. Translate requests into the provider's format and translate successful responses and provider failures back into domain vocabulary at that boundary.
 
-Keep provider-specific error types inside the adapter.
+Keep provider-specific error types inside the adapter. A single concrete adapter can own this translation. Introduce a separate interface such as `Payments` below when multiple implementations have a concrete purpose, such as a provider adapter and an in-memory adapter for testing domain decisions.
 
 ## Example
 

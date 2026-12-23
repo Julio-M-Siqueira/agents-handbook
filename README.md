@@ -49,9 +49,20 @@ Use $to-tickets to break spec #42 into tickets for review.
 Use $triage to investigate issue #42.
 ```
 
+### Implementation and review
+
+Explicitly invoke [Implement](skills/implement/SKILL.md) on a clean working tree with an agreed plan, spec or ticket. It commits verified work on the current branch, reviews the session's commits and commits verified fixes separately. It leaves pushing and tracker updates to you.
+
+[TDD](skills/tdd/SKILL.md) reuses confirmed test boundaries and consults [Codebase Design](skills/codebase-design/SKILL.md) when the interface is uncertain. [Code Review](skills/code-review/SKILL.md) checks standards and requirements independently. TDD and the Standards reviewer apply relevant [handbook principles](knowledge/principles/) unless explicit project rules override them.
+
+```text
+Use $implement to build ticket #42.
+Use $code-review to review changes since main.
+```
+
 ### Sources
 
-The interview, writing, setup, spec, ticket and triage skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
+The interview, writing, issue tracking, implementation, design and review skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 

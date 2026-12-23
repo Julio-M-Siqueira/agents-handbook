@@ -32,7 +32,7 @@ Resource closure and transaction completion are distinct obligations. For exampl
 
 ## Example
 
-Force `orders.add` to raise after reservation. Verify through a fresh transaction that stock is unchanged and no order exists. This requires both repositories to share the same rollback boundary.
+Exercise `place_order` with a reservation that succeeds and an order write that fails. In a fresh transaction, use the repositories' public queries to verify that stock is unchanged and no order exists. This requires both repositories to share the same rollback boundary.
 
 ```python
 def place_order(command: PlaceOrder, uow: UnitOfWork) -> None:

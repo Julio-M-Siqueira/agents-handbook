@@ -18,7 +18,7 @@ A decision function also loads inputs, mutates shared objects, queries a service
 
 Explicit values and effect boundaries simplify reasoning and tests, at the cost of intermediate values and adapter contracts. `frozen=True` prevents ordinary field reassignment; it neither validates inputs nor recursively freezes contained lists or dictionaries. Use immutable field values or establish ownership explicitly. Local mutation of a newly allocated private accumulator can still produce an externally pure result.
 
-Test the core with ordinary input/output cases, repeatability, boundary values, and input preservation. Test the shell's selected collaborator inputs, effect order, conditional publication, and failure behavior. Integration tests are still needed where real adapters define important behavior; passing fake-based orchestration tests does not verify a database or remote model.
+Test the core with ordinary input/output cases, repeatability, boundary values, and input preservation. Exercise the shell through its public operation. Verify observable effects, including their order when it is part of the contract. Integration tests are still needed where real adapters define important behavior; passing fake-based orchestration tests does not verify a database or remote model.
 
 ## Solution
 
@@ -32,7 +32,7 @@ For a workflow that loads, classifies, saves and then notifies, propagate depend
 
 ## Example
 
-Call `decide_review` directly with fixed flags. In a separate orchestration test, make notification raise and verify the decision was already saved. Retrying the whole operation could duplicate effects.
+Call `decide_review` directly with fixed flags. In a separate test, call `review_document` with a document that needs review. Make notification fail and use the store's public read operation to verify the decision remains saved after the failure. Retrying the whole operation could duplicate effects.
 
 ```python
 from collections.abc import Callable
