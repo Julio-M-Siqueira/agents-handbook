@@ -60,6 +60,16 @@ Use $to-tickets to break spec #42 into tickets for review.
 Use $triage to investigate issue #42.
 ```
 
+### Architecture surveys
+
+Explicitly invoke [Improve Codebase Architecture](skills/improve-codebase-architecture/SKILL.md) to find modules that could hide more complexity behind a smaller interface. The temporary HTML report compares designs, explains what each change must preserve and can recommend leaving the code alone. Styling and Mermaid diagrams load from CDNs.
+
+Choose a candidate to explore it through an interview. The skill records agreed glossary terms, asks before each ADR and leaves implementation for later.
+
+```text
+Use $improve-codebase-architecture to survey the order intake workflow.
+```
+
 ### Implementation and review
 
 Explicitly invoke [Implement](skills/implement/SKILL.md) on a clean working tree with an agreed plan, spec or ticket. It commits verified work on the current branch, reviews the session's commits and commits verified fixes separately. It leaves pushing and tracker updates to you.
@@ -92,7 +102,7 @@ Use $retro to investigate why we kept missing the same failing check.
 
 ### Sources
 
-The interview, writing, planning, research, prototyping, issue tracking, implementation, design, review, handoff and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
+The interview, writing, planning, research, prototyping, issue tracking, architecture survey, implementation, design, review, handoff and retrospective skills adapt [Matt Pocock's skills at 688f28b](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills). Show Me adapts [HumanLayer's skill at 4d69d20](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me). All skills run from local instructions.
 
 ## Knowledge library
 
