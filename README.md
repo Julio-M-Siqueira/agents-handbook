@@ -1,16 +1,14 @@
 # Agents Handbook
 
-This repository maintains Codex instructions, reusable skills, architectural guidance and project-specific settings. Edit the handbook here and use the [sync script](scripts/sync-codex.ps1) to publish approved changes.
+Reusable instructions, skills and software architecture principles for coding agents.
 
 ## Repository layout
 
 | Directory | Contents |
 |---|---|
-| [global](global/AGENTS.md) | Shared Codex instructions for configuration ownership and failure handling |
+| [global](global/AGENTS.md) | Shared agent instructions |
 | [skills](skills/) | Reusable skill packages |
-| [knowledge](knowledge/principles/) | Architectural principles, optional examples and human reading notes |
-| [projects](projects/) | Project instructions and sync manifests |
-| [scripts](scripts/) | Codex synchronization and regression tests |
+| [knowledge](knowledge/principles/) | Architectural principles, examples and reading notes |
 
 ## Skills
 
@@ -20,15 +18,6 @@ This repository maintains Codex instructions, reusable skills, architectural gui
 Use $visual-explanation to show how requests move through this service.
 Use $visual-explanation to compare these two proposed component structures.
 ```
-
-## Registered projects
-
-Each bundle contains instructions for the target repository root and a manifest with its repository path.
-
-| Project | Instructions | Sync manifest |
-|---|---|---|
-| algotrading-backend | [AGENTS.md](projects/algotrading-backend/AGENTS.md) | [project.json](projects/algotrading-backend/project.json) |
-| algotrading-research | [AGENTS.md](projects/algotrading-research/AGENTS.md) | [project.json](projects/algotrading-research/project.json) |
 
 ## Knowledge library
 
@@ -82,100 +71,3 @@ Keep research notes and external citations there so the principle and examples s
 | [Separate Read and Write Models](knowledge/principles/explicit-operational-contracts/separate-read-and-write-models.md) | Validated updates and queries forced through one unsuitable model |
 | [Transactional Unit of Work](knowledge/principles/failures-are-observable-and-actionable/transactional-unit-of-work.md) | Multiple side effects with no atomicity guarantee |
 | [Focused Test Matrix](knowledge/principles/verification-is-part-of-the-change/focused-test-matrix.md) | Test suites that don't map to behavioral contracts |
-
----
-
-## Sync
-
-The [sync script](scripts/sync-codex.ps1) deploys handbook content into the agent's configuration
-directory (`~/.codex/`) and into registered project roots. Agents must ask permission before running even a preview.
-Follow the [repository instructions](AGENTS.md). On approval, stage only the approved handbook changes and review the dry run before applying.
-While permission is pending or denied, leave changes unstaged and skip synchronization.
-
-**Dry run (preview what will change):**
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1
-```
-
-**Sync global instructions and knowledge only:**
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Global
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Global -Apply
-```
-
-Use this scope for handbook-wide guidance changes. It skips skills and project bundles,
-including their repository destinations. Add `-Skill` or `-Project` to include explicitly
-selected bundles alongside global instructions and knowledge.
-
-**Apply the full sync:**
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Apply
-```
-
-**Sync a single project bundle**
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Project algotrading-backend
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Project algotrading-backend -Apply
-```
-
-**Sync the visual explanation skill**
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Skill visual-explanation
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-codex.ps1 -Skill visual-explanation -Apply
-```
-
-`-Skill` and `-Project` accept comma-separated names. When either filter is present the script
-synchronizes only those targets unless `-Global` is also present; an unfiltered run publishes
-the complete managed architecture. Before publishing anything, both dry run and apply validate
-all selected manifests, required sources, and repository destinations.
-Each selected manifest's `repositoryPath` must be a configured, fully qualified path to an existing
-repository directory. Placeholder, blank, relative, and nonexistent destinations are rejected;
-sync does not create missing repository roots. Unselected bundles do not need to be configured
-for a filtered run.
-
-**A full sync deletes local-only user configuration.** It mirrors all non-dot entries under
-`~/.codex/skills`, `agents`, and `rules`, including personal skills. It replaces knowledge and
-selected project bundles and removes obsolete cached bundles identified by `project.json`.
-System skills under `.system`, plugins, sessions, credentials, and runtime settings stay outside
-these directories' cleanup scope.
-
-Global and registered repository roots mirror `AGENTS.md` and `AGENTS.override.md`.
-Removing either source deletes its installed copy. Keep the project manifest until you have
-synced the removal. An unregistered repository is never inferred from a cached manifest.
-Project-only runs use the previously installed bundle to identify obsolete exports, preserving
-exports still present elsewhere in the handbook. Use a full run to clean up unknown local
-entries and deleted shared skills.
-
-Review every `DELETE` in the preview. A directory deletion includes its contents. Before
-applying changes, the script backs up existing targets under
-`~/.codex/backups/agents-handbook/<timestamp>-<unique-id>/`.
-
-**Validate sync changes in both supported PowerShell runtimes:**
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\tests\test-sync-codex.ps1
-pwsh -NoProfile -File .\scripts\tests\test-sync-codex.ps1
-```
-
-These regression checks use isolated temporary fixtures. They cover selection and automatic cleanup,
-configuration/source rejection before writes, dry-run behavior, and preservation of separate backups
-when repeated runs share a timestamp. They do not publish to configured Codex or project destinations.
-
----
-
-## Adding a new skill
-
-1. Create `skills/<your-skill>/SKILL.md` with YAML frontmatter (`name`, `description`) and your workflow instructions.
-2. Create `skills/<your-skill>/agents/openai.yaml` with `display_name`, `short_description`, and `default_prompt`.
-3. Follow the sync workflow above with `-Skill <your-skill>`.
-
-## Adding a new project bundle
-
-1. Create `projects/<project>/project.json` with `id`, `repositoryPath`, and `description`.
-2. Add an `AGENTS.md`, and optionally `skills/`, `agents/`, and `rules/` subdirectories.
-3. Follow the sync workflow above with `-Project <project>`.
