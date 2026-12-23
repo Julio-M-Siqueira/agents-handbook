@@ -1,5 +1,5 @@
 # Global Agent Instructions
 
-## Failure handling
+## User questions
 
-When introducing or assessing safeguards, retries, fallbacks, status layers, recovery paths or boundary validation, apply [Failures Are Observable and Actionable](../knowledge/principles/failures-are-observable-and-actionable/PRINCIPLE.md). Consider the execution context and the result the caller expects.
+Before asking the user a question, while awaiting an answer, or when processing a reply, follow [Pending user decisions](../knowledge/pending-user-decisions.md).
