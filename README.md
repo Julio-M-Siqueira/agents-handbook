@@ -53,10 +53,13 @@ Use $triage to investigate issue #42.
 
 Explicitly invoke [Implement](skills/implement/SKILL.md) on a clean working tree with an agreed plan, spec or ticket. It commits verified work on the current branch, reviews the session's commits and commits verified fixes separately. It leaves pushing and tracker updates to you.
 
+For a spec already split into tickets, explicitly invoke [Implement Spec](skills/implement-spec/SKILL.md) on a clean working tree. Choose a base branch for the run. Agents build unblocked tickets in parallel worktrees and merge them into one integration branch for a single full-spec review. External writes require explicit authorization covering the planned PR or tracker updates.
+
 [TDD](skills/tdd/SKILL.md) reuses confirmed test boundaries and consults [Codebase Design](skills/codebase-design/SKILL.md) when the interface is uncertain. [Code Review](skills/code-review/SKILL.md) checks standards and requirements independently. TDD and the Standards reviewer apply relevant [handbook principles](knowledge/principles/) unless explicit project rules override them.
 
 ```text
 Use $implement to build ticket #42.
+Use $implement-spec to build spec #57 from its linked tickets.
 Use $code-review to review changes since main.
 ```
 

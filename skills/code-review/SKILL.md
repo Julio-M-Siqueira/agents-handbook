@@ -16,7 +16,7 @@ If you need tracker access and the tracker isn't configured, tell the user to ru
 
 ### 1. Pin the fixed point
 
-For [implement](../implement/SKILL.md), use its recorded starting HEAD. Otherwise use the user's fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+For [implement](../implement/SKILL.md) or [implement-spec](../implement-spec/SKILL.md), use the recorded starting commit. Otherwise use the user's fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
@@ -24,9 +24,9 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 ### 2. Identify the spec source
 
-For `implement`, use the supplied agreed plan, spec or ticket. Otherwise look for the originating spec in this order:
+For `implement-spec`, use the supplied full spec. For `implement`, use the supplied agreed plan, spec or ticket. Otherwise look for the originating spec in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
+1. Issue references in the commit messages (`#123`, `Closes #45`, etc.), fetched via the workflow in the tracker doc.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
